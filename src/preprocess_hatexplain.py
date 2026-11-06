@@ -6,10 +6,12 @@ from tempfile import TemporaryDirectory
 import pandas as pd
 
 from preprocessing.stage_01_load import load_corpus
+from preprocessing.stage_02_validate import validate_corpus
 
 PROJECT_DIR = Path(__file__).resolve().parents[1]
 RAW_DIR = PROJECT_DIR / "data" / "raw"
 OUTPUT_DIR = PROJECT_DIR / "data" / "preprocessed"
+REPORT_DIR = PROJECT_DIR / "reports" / "preprocessing"
 
 
 def write_output(path: Path, content: str) -> None:
@@ -26,11 +28,14 @@ def write_snapshot(path: Path, posts: pd.DataFrame) -> None:
     print(f"{path.name}: {len(posts):,} posts")
 
 
-def run_pipeline(raw_dir: Path, output_dir: Path) -> None:
-    posts, splits = load_corpus(raw_dir)
-    write_snapshot(output_dir / "01_loaded.jsonl", posts)
-    print(f"Read {sum(len(ids) for ids in splits.values()):,} split assignments.")
+def run_pipeline(raw_dir: Path, output_dir: Path, report_dir: Path) -> None:
+    loaded, splits = load_corpus(raw_dir)
+    validated, quality_report = validate_corpus(loaded, splits)
+
+    write_snapshot(output_dir / "01_loaded.jsonl", loaded)
+    write_snapshot(output_dir / "02_validated.jsonl", validated)
+    write_output(report_dir / "summary.md", f"# HateXplain preprocessing\n\n{quality_report}\n")
 
 
 if __name__ == "__main__":
-    run_pipeline(RAW_DIR, OUTPUT_DIR)
+    run_pipeline(RAW_DIR, OUTPUT_DIR, REPORT_DIR)
