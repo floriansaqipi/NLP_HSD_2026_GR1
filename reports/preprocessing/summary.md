@@ -32,3 +32,17 @@ missing         8733
 empty              2
 invalid            1
 ```
+
+## Labels and human highlights
+
+Kept 19,229 posts with at least two matching votes.
+Excluded 919 posts with three different votes.
+Removed 1 malformed rationale masks.
+Kept 11,413 posts with a valid highlight.
+
+```text
+label
+normal        7814
+hatespeech    5935
+offensive     5480
+```
