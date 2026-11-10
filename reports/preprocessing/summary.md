@@ -46,3 +46,9 @@ normal        7814
 hatespeech    5935
 offensive     5480
 ```
+
+## Text preparation
+
+Joined the original tokens with spaces to create the default model text.
+NFKC and whitespace normalization changed 44 text rows.
+The original tokens still define the positions of human highlights.

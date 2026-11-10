@@ -8,6 +8,7 @@ import pandas as pd
 from preprocessing.stage_01_load import load_corpus
 from preprocessing.stage_02_validate import validate_corpus
 from preprocessing.stage_03_labels import prepare_labels
+from preprocessing.stage_04_text import prepare_text
 
 PROJECT_DIR = Path(__file__).resolve().parents[1]
 RAW_DIR = PROJECT_DIR / "data" / "raw"
@@ -33,17 +34,19 @@ def run_pipeline(raw_dir: Path, output_dir: Path, report_dir: Path) -> None:
     loaded, splits = load_corpus(raw_dir)
     validated, quality_report = validate_corpus(loaded, splits)
     labeled, exclusions, label_report = prepare_labels(validated)
+    prepared, text_report = prepare_text(labeled)
 
     snapshots = [
         ("01_loaded.jsonl", loaded),
         ("02_validated.jsonl", validated),
         ("03_labeled.jsonl", labeled),
+        ("04_text_prepared.jsonl", prepared),
     ]
     for filename, posts in snapshots:
         write_snapshot(output_dir / filename, posts)
 
-    summary = "\n\n".join(("# HateXplain preprocessing", quality_report, label_report))
-    write_output(report_dir / "summary.md", summary + "\n")
+    sections = ("# HateXplain preprocessing", quality_report, label_report, text_report)
+    write_output(report_dir / "summary.md", "\n\n".join(sections) + "\n")
     write_output(
         report_dir / "exclusions.jsonl",
         pd.DataFrame(exclusions).to_json(orient="records", lines=True, force_ascii=False),
