@@ -52,3 +52,19 @@ offensive     5480
 Joined the original tokens with spaces to create the default model text.
 NFKC and whitespace normalization changed 44 text rows.
 The original tokens still define the positions of human highlights.
+
+## Duplicate handling
+
+Found 7 groups crossing official splits.
+Used test, then validation, then training to decide which split keeps the text.
+Removed 9 lower-priority rows.
+Removed 12 repeated training rows with matching labels.
+Removed 19 training rows with conflicting labels.
+Kept 1 duplicate groups within a single held-out split.
+
+```text
+split
+train    15344
+test      1924
+val       1921
+```
