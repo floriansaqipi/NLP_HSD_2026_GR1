@@ -32,7 +32,7 @@ def prepare_labels(posts: pd.DataFrame) -> tuple[pd.DataFrame, list[dict], str]:
             "",
             f"Kept {len(labeled):,} posts with at least two matching votes.",
             f"Excluded {len(exclusions):,} posts with three different votes.",
-            f"Removed {removed_masks:,} malformed rationale masks.",
+            f"Removed malformed rationale masks ({removed_masks:,} total).",
             f"Kept {labeled['rationale_available'].sum():,} posts with a valid highlight.",
             "",
             "```text",

@@ -46,7 +46,7 @@ def clean_splits(posts: pd.DataFrame) -> tuple[pd.DataFrame, list[dict], str]:
             f"Removed {removal_counts['duplicate_across_splits']:,} lower-priority rows.",
             f"Removed {removal_counts['repeated_training_text']:,} repeated training rows with matching labels.",
             f"Removed {removal_counts['conflicting_training_labels']:,} training rows with conflicting labels.",
-            f"Kept {evaluation_duplicate_groups:,} duplicate groups within a single held-out split.",
+            f"Kept duplicate groups within held-out splits ({evaluation_duplicate_groups:,} total).",
             "",
             "```text",
             kept["split"].value_counts().to_string(),

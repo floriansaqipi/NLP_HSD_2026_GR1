@@ -118,7 +118,7 @@ def validate_corpus(
             "## Data quality",
             "",
             f"Validated {len(posts):,} posts and {len(split_by_id):,} official assignments.",
-            f"Found {invalid_mask_count:,} rationale masks with invalid length or values.",
+            f"Rationale masks with invalid length or values total {invalid_mask_count:,}.",
             "",
             "Majority labels by platform",
             "",
