@@ -10,6 +10,9 @@ from sklearn.pipeline import Pipeline
 
 from .data import LABELS
 
+UNIGRAM_MODEL = "tfidf_unigrams"
+BIGRAM_MODEL = "tfidf_unigrams_bigrams"
+
 
 def make_tfidf_model(ngram_range: tuple[int, int] = (1, 1)) -> Pipeline:
     return Pipeline(
