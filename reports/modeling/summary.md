@@ -11,6 +11,7 @@ Fit on 15,344 posts and scored on 1,921 validation posts.
 ## Hate speech and offensive language
 
 Confusion counts below are read from the actual label to the predicted label.
+The majority reference predicts the same label for every post.
 
 | Model | Hate speech → offensive | Offensive → hate speech | Combined |
 |---|---:|---:|---:|
@@ -21,3 +22,7 @@ Confusion counts below are read from the actual label to the predicted label.
 Adding two-word phrases changed the combined confusion count from 166 to 171.
 
 The metrics JSON records per-class precision, recall, F1, and support, plus the full confusion matrices and their label order.
+
+## Selected baseline
+
+Selected **tfidf_unigrams** by validation macro-F1 (0.6292).

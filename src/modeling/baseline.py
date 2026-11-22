@@ -1,7 +1,10 @@
 """Build the text baseline and read probabilities in project label order."""
 
 from collections.abc import Sequence
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
+import joblib
 import numpy as np
 from sklearn.dummy import DummyClassifier
 from sklearn.feature_extraction.text import TfidfVectorizer
@@ -41,3 +44,26 @@ def predict_probabilities(
         raise ValueError("The fitted model does not contain all three project labels.")
     columns = [model_labels.index(label) for label in LABELS]
     return model.predict_proba(texts)[:, columns]
+
+
+def select_baseline(scores_by_model: dict) -> str:
+    # The first candidate wins if the validation scores tie.
+    return max(
+        (UNIGRAM_MODEL, BIGRAM_MODEL),
+        key=lambda name: scores_by_model[name]["macro_f1"],
+    )
+
+
+def save_verified_model(
+    path: Path, model: Pipeline, validation_texts: Sequence[str]
+) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    expected = predict_probabilities(model, validation_texts)
+    with TemporaryDirectory(dir=path.parent) as directory:
+        temporary_path = Path(directory) / path.name
+        joblib.dump(model, temporary_path)
+        reloaded = joblib.load(temporary_path)
+        actual = predict_probabilities(reloaded, validation_texts)
+        if not np.array_equal(actual, expected):
+            raise RuntimeError("The reloaded baseline produced different probabilities.")
+        temporary_path.replace(path)

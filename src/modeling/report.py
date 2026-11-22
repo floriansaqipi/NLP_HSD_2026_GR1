@@ -34,6 +34,7 @@ def summarize_validation(results: dict) -> str:
             "## Hate speech and offensive language",
             "",
             "Confusion counts below are read from the actual label to the predicted label.",
+            "The majority reference predicts the same label for every post.",
             "",
             "| Model | Hate speech → offensive | Offensive → hate speech | Combined |",
             "|---|---:|---:|---:|",
@@ -58,6 +59,16 @@ def summarize_validation(results: dict) -> str:
             "",
             "The metrics JSON records per-class precision, recall, F1, and support, "
             "plus the full confusion matrices and their label order.",
+        ]
+    )
+    selected = results["selected_model"]
+    lines.extend(
+        [
+            "",
+            "## Selected baseline",
+            "",
+            f"Selected **{selected}** by validation macro-F1 "
+            f"({models[selected]['macro_f1']:.4f}).",
         ]
     )
     return "\n".join(lines) + "\n"

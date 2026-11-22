@@ -1,8 +1,18 @@
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
 
+import joblib
 import numpy as np
 
-from src.modeling.baseline import make_tfidf_model, predict_probabilities
+from src.modeling.baseline import (
+    BIGRAM_MODEL,
+    UNIGRAM_MODEL,
+    make_tfidf_model,
+    predict_probabilities,
+    save_verified_model,
+    select_baseline,
+)
 from src.modeling.data import LABELS
 
 
@@ -46,3 +56,26 @@ class BaselineTests(unittest.TestCase):
         self.assertTrue(unigram_vocab.keys() <= bigram_vocab.keys())
         self.assertNotIn("repeat hate", unigram_vocab)
         self.assertIn("repeat hate", bigram_vocab)
+
+    def test_selection_uses_macro_f1_and_prefers_unigrams_on_a_tie(self):
+        scores = {
+            "majority": {"macro_f1": 1.0},
+            UNIGRAM_MODEL: {"macro_f1": 0.6},
+            BIGRAM_MODEL: {"macro_f1": 0.6},
+        }
+
+        self.assertEqual(select_baseline(scores), UNIGRAM_MODEL)
+        scores[BIGRAM_MODEL]["macro_f1"] = 0.61
+        self.assertEqual(select_baseline(scores), BIGRAM_MODEL)
+
+    def test_saved_pipeline_reproduces_the_original_probabilities(self):
+        model = make_tfidf_model().fit(TRAIN_TEXTS, TRAIN_LABELS)
+        texts = ["repeat hate", "some notes", "terms unseen"]
+        expected = predict_probabilities(model, texts)
+
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "baseline.joblib"
+            save_verified_model(path, model, texts)
+            reloaded = joblib.load(path)
+
+        np.testing.assert_array_equal(predict_probabilities(reloaded, texts), expected)

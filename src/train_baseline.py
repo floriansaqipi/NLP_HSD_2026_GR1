@@ -10,6 +10,8 @@ from modeling.baseline import (
     UNIGRAM_MODEL,
     make_tfidf_model,
     predict_probabilities,
+    save_verified_model,
+    select_baseline,
 )
 from modeling.data import LABELS, load_modeling_data
 from modeling.metrics import score_predictions
@@ -18,6 +20,7 @@ from modeling.report import write_validation_reports
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DATASET_PATH = PROJECT_ROOT / "data" / "preprocessed" / "06_model_handoff.jsonl"
 REPORT_DIR = PROJECT_ROOT / "reports" / "modeling"
+MODEL_PATH = PROJECT_ROOT / "artifacts" / "modeling" / "baseline.joblib"
 
 
 def main() -> None:
@@ -58,6 +61,8 @@ def main() -> None:
             )
         print(f"{name} validation macro-F1: {scores['macro_f1']:.4f}")
 
+    selected = select_baseline(scores_by_model)
+    save_verified_model(MODEL_PATH, models[selected], validation_texts)
     results = {
         "dataset": DATASET_PATH.name,
         "dataset_sha256": sha256(DATASET_PATH.read_bytes()).hexdigest(),
@@ -66,8 +71,10 @@ def main() -> None:
         "validation_posts": len(validation),
         "label_order": list(LABELS),
         "models": scores_by_model,
+        "selected_model": selected,
     }
     write_validation_reports(REPORT_DIR, results, validation_records)
+    print(f"Saved {selected} to {MODEL_PATH.relative_to(PROJECT_ROOT)}.")
 
 
 if __name__ == "__main__":
