@@ -1,6 +1,7 @@
 """Fine-tune and validate DistilBERT on the existing HateXplain splits."""
 
 import argparse
+from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -11,12 +12,14 @@ from modeling.transformer_data import MAX_LENGTH, TokenizedPosts, load_tokenizer
 from modeling.transformer_training import (
     EFFECTIVE_BATCH_SIZE,
     SMOKE_STEPS,
+    fit_and_export,
     smoke_train,
     training_settings,
 )
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DATASET_PATH = PROJECT_ROOT / "data" / "preprocessed" / "06_model_handoff.jsonl"
+MODEL_DIR = PROJECT_ROOT / "artifacts" / "modeling" / "distilbert"
 
 
 def parse_args() -> argparse.Namespace:
@@ -24,10 +27,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--smoke", action="store_true", help="Run four training steps.")
     parser.add_argument("--batch-size", type=int, choices=(1, 2, 4), default=4)
     parser.add_argument("--cpu", action="store_true", help="Use CPU even if CUDA is available.")
-    args = parser.parse_args()
-    if not args.smoke:
-        parser.error("Use --smoke to exercise the training setup.")
-    return args
+    return parser.parse_args()
 
 
 def main() -> None:
@@ -41,19 +41,58 @@ def main() -> None:
     tokenizer = load_tokenizer()
     train_lengths = token_lengths(tokenizer, train["text"].tolist())
     val_lengths = token_lengths(tokenizer, validation["text"].tolist())
-    for name, lengths in (("Training", train_lengths), ("Validation", val_lengths)):
-        truncated = sum(length > MAX_LENGTH for length in lengths)
-        print(f"{name}: {len(lengths):,} posts, {truncated:,} truncated at {MAX_LENGTH}.")
+    truncated_posts = {
+        "train": sum(length > MAX_LENGTH for length in train_lengths),
+        "val": sum(length > MAX_LENGTH for length in val_lengths),
+    }
+    print(f"Training: {len(train):,} posts, {truncated_posts['train']:,} truncated.")
+    print(f"Validation: {len(validation):,} posts, {truncated_posts['val']:,} truncated.")
 
-    smoke_posts = train.assign(token_length=train_lengths).nlargest(
+    if args.smoke:
+        run_smoke(tokenizer, train, train_lengths, args.batch_size, use_cuda)
+        return
+
+    train_model(tokenizer, train, validation, args.batch_size, use_cuda, truncated_posts)
+
+
+def run_smoke(tokenizer, train, lengths, batch_size: int, use_cuda: bool) -> None:
+
+    smoke_posts = train.assign(token_length=lengths).nlargest(
         SMOKE_STEPS * EFFECTIVE_BATCH_SIZE, "token_length"
     )
     encoded = TokenizedPosts(
         tokenizer, smoke_posts["text"].tolist(), smoke_posts["label"].tolist()
     )
     with TemporaryDirectory(prefix="hatexplain-smoke-") as directory:
-        settings = training_settings(Path(directory), args.batch_size, use_cuda, smoke=True)
+        settings = training_settings(Path(directory), batch_size, use_cuda, smoke=True)
         smoke_train(tokenizer, encoded, settings)
+
+
+
+def train_model(tokenizer, train, validation, batch_size, use_cuda, truncated_posts) -> None:
+    if MODEL_DIR.exists():
+        raise FileExistsError(f"A trained checkpoint already exists at {MODEL_DIR}.")
+
+    train_data = TokenizedPosts(tokenizer, train["text"].tolist(), train["label"].tolist())
+    val_data = TokenizedPosts(
+        tokenizer, validation["text"].tolist(), validation["label"].tolist()
+    )
+    MODEL_DIR.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=MODEL_DIR.parent, prefix="distilbert-run-") as directory:
+        temporary = Path(directory)
+        settings = training_settings(temporary / "checkpoints", batch_size, use_cuda, smoke=False)
+        export_dir = temporary / "selected"
+        fit_and_export(
+            tokenizer,
+            train_data,
+            val_data,
+            settings,
+            export_dir,
+            sha256(DATASET_PATH.read_bytes()).hexdigest(),
+            truncated_posts,
+        )
+        export_dir.rename(MODEL_DIR)
+    print(f"Saved model and tokenizer to {MODEL_DIR.relative_to(PROJECT_ROOT)}.")
 
 
 if __name__ == "__main__":
