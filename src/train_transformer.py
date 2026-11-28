@@ -8,6 +8,7 @@ from tempfile import TemporaryDirectory
 import torch
 
 from modeling.data import load_modeling_data
+from modeling.transformer_comparison import compare_checkpoint
 from modeling.transformer_data import MAX_LENGTH, TokenizedPosts, load_tokenizer, token_lengths
 from modeling.transformer_training import (
     EFFECTIVE_BATCH_SIZE,
@@ -20,11 +21,15 @@ from modeling.transformer_training import (
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DATASET_PATH = PROJECT_ROOT / "data" / "preprocessed" / "06_model_handoff.jsonl"
 MODEL_DIR = PROJECT_ROOT / "artifacts" / "modeling" / "distilbert"
+BASELINE_DIR = PROJECT_ROOT / "reports" / "modeling"
+REPORT_DIR = BASELINE_DIR / "distilbert"
 
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--smoke", action="store_true", help="Run four training steps.")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--smoke", action="store_true", help="Run four training steps.")
+    mode.add_argument("--evaluate-only", action="store_true", help="Score the saved checkpoint.")
     parser.add_argument("--batch-size", type=int, choices=(1, 2, 4), default=4)
     parser.add_argument("--cpu", action="store_true", help="Use CPU even if CUDA is available.")
     return parser.parse_args()
@@ -36,6 +41,12 @@ def main() -> None:
     if use_cuda:
         torch.cuda.reset_peak_memory_stats()
     print(f"Device: {'CUDA' if use_cuda else 'CPU'}. Batch size: {args.batch_size}.")
+
+    if args.evaluate_only:
+        evaluate_model(args.batch_size, use_cuda)
+        return
+    if not args.smoke and MODEL_DIR.exists():
+        raise FileExistsError("A trained checkpoint already exists. Use --evaluate-only to score it.")
 
     train, validation = load_modeling_data(DATASET_PATH)
     tokenizer = load_tokenizer()
@@ -53,6 +64,14 @@ def main() -> None:
         return
 
     train_model(tokenizer, train, validation, args.batch_size, use_cuda, truncated_posts)
+    evaluate_model(args.batch_size, use_cuda)
+
+
+def evaluate_model(batch_size: int, use_cuda: bool) -> None:
+    compare_checkpoint(
+        DATASET_PATH, MODEL_DIR, BASELINE_DIR, REPORT_DIR,
+        torch.device("cuda" if use_cuda else "cpu"), batch_size,
+    )
 
 
 def run_smoke(tokenizer, train, lengths, batch_size: int, use_cuda: bool) -> None:
@@ -70,9 +89,6 @@ def run_smoke(tokenizer, train, lengths, batch_size: int, use_cuda: bool) -> Non
 
 
 def train_model(tokenizer, train, validation, batch_size, use_cuda, truncated_posts) -> None:
-    if MODEL_DIR.exists():
-        raise FileExistsError(f"A trained checkpoint already exists at {MODEL_DIR}.")
-
     train_data = TokenizedPosts(tokenizer, train["text"].tolist(), train["label"].tolist())
     val_data = TokenizedPosts(
         tokenizer, validation["text"].tolist(), validation["label"].tolist()

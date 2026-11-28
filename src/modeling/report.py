@@ -75,13 +75,15 @@ def summarize_validation(results: dict) -> str:
 
 
 def write_validation_reports(
-    path: Path, results: dict, predictions: Iterable[dict]
+    path: Path, results: dict, predictions: Iterable[dict], *, summary: str | None = None
 ) -> None:
+    if summary is None:
+        summary = summarize_validation(results)
     path.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=path) as directory:
         temporary = Path(directory)
         (temporary / "summary.md").write_text(
-            summarize_validation(results), encoding="utf-8", newline="\n"
+            summary, encoding="utf-8", newline="\n"
         )
         (temporary / "metrics.json").write_text(
             json.dumps(results, indent=2) + "\n", encoding="utf-8", newline="\n"
