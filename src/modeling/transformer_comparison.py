@@ -49,7 +49,7 @@ def summarize_comparison(results: dict) -> str:
         f"Fit DistilBERT on {run['training_posts']:,} training posts for two epochs "
         f"and selected epoch {run['best_epoch']} by validation macro-F1.",
         f"The {run['max_length']}-token limit truncated {run['truncated_posts']['train']} "
-        f"training posts and {run['truncated_posts']['val']} validation posts.",
+        f"of the training posts and {run['truncated_posts']['val']} of the validation posts.",
         "",
         "| Epoch | Macro-F1 | Accuracy | Validation loss |",
         "|---:|---:|---:|---:|",

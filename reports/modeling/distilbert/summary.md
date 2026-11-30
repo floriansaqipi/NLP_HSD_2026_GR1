@@ -2,7 +2,7 @@
 
 Compared both models on the same **1,921** validation posts.
 Fit DistilBERT on 15,344 training posts for two epochs and selected epoch 2 by validation macro-F1.
-The 128-token limit truncated 1 training posts and 0 validation posts.
+The 128-token limit truncated 1 of the training posts and 0 of the validation posts.
 
 | Epoch | Macro-F1 | Accuracy | Validation loss |
 |---:|---:|---:|---:|

@@ -10,6 +10,7 @@ import torch
 from modeling.data import load_modeling_data
 from modeling.transformer_comparison import compare_checkpoint
 from modeling.transformer_data import MAX_LENGTH, TokenizedPosts, load_tokenizer, token_lengths
+from modeling.transformer_verification import verify_explanations
 from modeling.transformer_training import (
     EFFECTIVE_BATCH_SIZE,
     SMOKE_STEPS,
@@ -30,6 +31,9 @@ def parse_args() -> argparse.Namespace:
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--smoke", action="store_true", help="Run four training steps.")
     mode.add_argument("--evaluate-only", action="store_true", help="Score the saved checkpoint.")
+    mode.add_argument(
+        "--verify-explanations", action="store_true", help="Check probabilities and attention."
+    )
     parser.add_argument("--batch-size", type=int, choices=(1, 2, 4), default=4)
     parser.add_argument("--cpu", action="store_true", help="Use CPU even if CUDA is available.")
     return parser.parse_args()
@@ -42,6 +46,12 @@ def main() -> None:
         torch.cuda.reset_peak_memory_stats()
     print(f"Device: {'CUDA' if use_cuda else 'CPU'}. Batch size: {args.batch_size}.")
 
+    if args.verify_explanations:
+        verify_explanations(
+            DATASET_PATH, MODEL_DIR, REPORT_DIR,
+            torch.device("cuda" if use_cuda else "cpu"), args.batch_size,
+        )
+        return
     if args.evaluate_only:
         evaluate_model(args.batch_size, use_cuda)
         return
