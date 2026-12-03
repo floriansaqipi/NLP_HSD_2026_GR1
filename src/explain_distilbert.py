@@ -9,6 +9,7 @@ from tempfile import TemporaryDirectory
 import numpy as np
 import torch
 
+from modeling.explainability.lime_method import explain_lime
 from modeling.explainability.samples import select_examples
 from modeling.explainability.shap_method import explain_shap
 from modeling.transformer_inference import load_checkpoint, predict_probabilities
@@ -66,6 +67,7 @@ def explain_posts(method: str, examples, explain) -> list[dict]:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--sample-only", action="store_true", help="Write the sample manifest.")
+    parser.add_argument("--method", choices=("all", "shap", "lime"), default="all")
     parser.add_argument("--cpu", action="store_true", help="Use CPU for inference.")
     args = parser.parse_args()
 
@@ -82,10 +84,14 @@ def main() -> None:
         original, [post.probabilities for post in examples], atol=1e-5, rtol=1e-5
     )
     print(f"Explaining DistilBERT on {device}.")
-    records = explain_posts(
-        "shap", examples, lambda post: explain_shap(post, predict, tokenizer.mask_token)
-    )
-    write_jsonl(REPORT_DIR / "shap_scores.jsonl", records)
+    methods = {
+        "shap": lambda post: explain_shap(post, predict, tokenizer.mask_token),
+        "lime": lambda post: explain_lime(post, predict, tokenizer.mask_token),
+    }
+    for method, explain in methods.items():
+        if args.method in ("all", method):
+            records = explain_posts(method, examples, explain)
+            write_jsonl(REPORT_DIR / f"{method}_scores.jsonl", records)
 
 
 if __name__ == "__main__":
