@@ -9,10 +9,12 @@ from tempfile import TemporaryDirectory
 import numpy as np
 import torch
 
+from modeling.explainability.attention_method import explain_attention
+from modeling.explainability.figures import write_attention_heatmap
 from modeling.explainability.lime_method import explain_lime
 from modeling.explainability.samples import select_examples
 from modeling.explainability.shap_method import explain_shap
-from modeling.transformer_inference import load_checkpoint, predict_probabilities
+from modeling.transformer_inference import attention_for_text, load_checkpoint, predict_probabilities
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DATASET = PROJECT_ROOT / "data" / "preprocessed" / "06_model_handoff.jsonl"
@@ -67,7 +69,7 @@ def explain_posts(method: str, examples, explain) -> list[dict]:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--sample-only", action="store_true", help="Write the sample manifest.")
-    parser.add_argument("--method", choices=("all", "shap", "lime"), default="all")
+    parser.add_argument("--method", choices=("all", "shap", "lime", "attention"), default="all")
     parser.add_argument("--cpu", action="store_true", help="Use CPU for inference.")
     args = parser.parse_args()
 
@@ -87,11 +89,18 @@ def main() -> None:
     methods = {
         "shap": lambda post: explain_shap(post, predict, tokenizer.mask_token),
         "lime": lambda post: explain_lime(post, predict, tokenizer.mask_token),
+        "attention": lambda post: explain_attention(post, model, tokenizer),
     }
     for method, explain in methods.items():
         if args.method in ("all", method):
             records = explain_posts(method, examples, explain)
             write_jsonl(REPORT_DIR / f"{method}_scores.jsonl", records)
+    if args.method in ("all", "attention"):
+        example = next(post for post in examples if post.group == "correct_hatespeech")
+        write_attention_heatmap(
+            REPORT_DIR / "figures" / "attention_heatmap.png",
+            attention_for_text(model, tokenizer, example.text),
+        )
 
 
 if __name__ == "__main__":
