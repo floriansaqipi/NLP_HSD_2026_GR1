@@ -55,17 +55,21 @@ def signed_intensity(scores: list[float]) -> np.ndarray:
 
 
 def write_token_figure(path: Path, post: Example, scores: dict) -> None:
-    human = np.zeros(len(post.tokens))
-    human[post.human_positions] = 1
     attention = np.asarray(scores["attention"])
-    colors = np.stack(
-        [
-            colormaps["Greens"](human * 0.7),
-            colormaps["RdBu_r"]((signed_intensity(scores["shap"]) + 1) / 2),
-            colormaps["RdBu_r"]((signed_intensity(scores["lime"]) + 1) / 2),
-            colormaps["Purples"](attention / attention.max()),
-        ]
-    )
+    color_rows = [
+        colormaps["RdBu_r"]((signed_intensity(scores["shap"]) + 1) / 2),
+        colormaps["RdBu_r"]((signed_intensity(scores["lime"]) + 1) / 2),
+        colormaps["Purples"](attention / attention.max()),
+    ]
+    row_labels = ["SHAP", "LIME", "Attention"]
+    title = f"Predicted {post.predicted_label} ({post.probabilities[post.target_index]:.1%})"
+    if post.true_label is not None:
+        human = np.zeros(len(post.tokens))
+        human[post.human_positions] = 1
+        color_rows.insert(0, colormaps["Greens"](human * 0.7))
+        row_labels.insert(0, "Human highlights")
+        title = f"Annotated {post.true_label} · {title}"
+    colors = np.stack(color_rows)
     labels = [
         f"{index}. {token}" for index, token in enumerate(display_tokens(post.tokens), start=1)
     ]
@@ -76,18 +80,13 @@ def write_token_figure(path: Path, post: Example, scores: dict) -> None:
     with rc_context({"font.family": "DejaVu Sans", "text.parse_math": False}):
         figure = Figure(figsize=(width, height), layout="constrained")
         panels = figure.subplots(nrows=len(block_starts), squeeze=False)[:, 0]
-        figure.suptitle(
-            f"Annotated {post.true_label} · Predicted {post.predicted_label} "
-            f"({post.probabilities[post.target_index]:.1%})"
-        )
+        figure.suptitle(title)
         for axes, start in zip(panels, block_starts, strict=True):
             block_labels = labels[start : start + columns]
             axes.imshow(
                 colors[:, start : start + columns], aspect="auto", interpolation="none"
             )
-            axes.set_yticks(
-                range(4), labels=["Human highlights", "SHAP", "LIME", "Attention"]
-            )
+            axes.set_yticks(range(len(row_labels)), labels=row_labels)
             axes.set_xticks(range(len(block_labels)), labels=block_labels, rotation=90, fontsize=8)
             axes.set_xlim(-0.5, columns - 0.5)
         panels[-1].set_xlabel(

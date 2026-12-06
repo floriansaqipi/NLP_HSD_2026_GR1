@@ -22,7 +22,7 @@ class Example:
     post_id: str
     group: str
     tokens: list[str]
-    true_label: str
+    true_label: str | None
     predicted_label: str
     probabilities: list[float]
     human_positions: list[int]
