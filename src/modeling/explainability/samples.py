@@ -1,4 +1,4 @@
-"""Select the fixed validation examples and keep their original token positions."""
+"""Select fixed explanation samples and keep their original token positions."""
 
 from dataclasses import dataclass
 import json
@@ -37,7 +37,11 @@ class Example:
 
     @property
     def has_human_reference(self) -> bool:
-        return self.true_label == self.predicted_label and bool(self.human_positions)
+        return (
+            self.true_label in ("hatespeech", "offensive")
+            and self.true_label == self.predicted_label
+            and bool(self.human_positions)
+        )
 
 
 def human_highlights(masks: list[list[int]], token_count: int) -> list[int]:
@@ -49,32 +53,42 @@ def human_highlights(masks: list[list[int]], token_count: int) -> list[int]:
     ]
 
 
-def select_examples(dataset: Path, predictions: Path) -> list[Example]:
+def select_examples(
+    dataset: Path,
+    predictions: Path,
+    *,
+    split: str = "val",
+    model: str | None = None,
+    eligible_ids: set[str] | None = None,
+) -> list[Example]:
     with dataset.open(encoding="utf-8") as file:
-        validation = {
+        posts = {
             row["post_id"]: row for row in map(json.loads, file)
-            if row["split"] == "val"
+            if row["split"] == split
         }
     with predictions.open(encoding="utf-8") as file:
-        scores = list(map(json.loads, file))
-    if len(scores) != len(validation) or {row["post_id"] for row in scores} != validation.keys():
-        raise ValueError("The predictions must contain each validation post exactly once.")
+        scores = [row for row in map(json.loads, file) if model is None or row["model"] == model]
+    split_name = "validation" if split == "val" else split
+    if len(scores) != len(posts) or {row["post_id"] for row in scores} != posts.keys():
+        raise ValueError(f"The predictions must contain each {split_name} post exactly once.")
 
     highlights = {}
     for row in scores:
-        post = validation[row["post_id"]]
+        post = posts[row["post_id"]]
         if (
             row["true_label"] != post["label"]
             or row["predicted_label"] not in LABELS
             or len(row["probabilities"]) != len(LABELS)
         ):
-            raise ValueError(f"Invalid saved validation prediction for {row['post_id']}.")
+            raise ValueError(f"Invalid saved {split_name} prediction for {row['post_id']}.")
         if post["text"] != " ".join(post["post_tokens"]):
             raise ValueError(f"Original tokens do not reconstruct post {row['post_id']}.")
         highlights[row["post_id"]] = human_highlights(
             post["rationales"], len(post["post_tokens"])
         )
 
+    if eligible_ids is not None:
+        scores = [row for row in scores if row["post_id"] in eligible_ids]
     rng = Random(SEED)
     examples = []
     for group, actual, predicted, count in SAMPLE_GROUPS:
@@ -87,11 +101,11 @@ def select_examples(dataset: Path, predictions: Path) -> list[Example]:
             ),
             key=lambda row: row["post_id"],
         )
-        for row in rng.sample(pool, count):
+        for row in rng.sample(pool, min(count, len(pool))):
             post_id = row["post_id"]
             examples.append(
                 Example(
-                    post_id, group, validation[post_id]["post_tokens"],
+                    post_id, group, posts[post_id]["post_tokens"],
                     actual, predicted, row["probabilities"], highlights[post_id],
                 )
             )

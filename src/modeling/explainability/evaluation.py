@@ -70,8 +70,8 @@ def average_scores(results: list[dict]) -> dict:
             "human_posts": len(f1_scores),
             "mean_human_token_f1": mean(f1_scores) if f1_scores else None,
             "masking_posts": len(rows),
-            "mean_probability_drop": mean(row["probability_drop"] for row in rows),
-            "mean_random_drop": mean(row["mean_random_drop"] for row in rows),
-            "mean_drop_over_random": mean(row["drop_over_random"] for row in rows),
+            "mean_probability_drop": mean(row["probability_drop"] for row in rows) if rows else None,
+            "mean_random_drop": mean(row["mean_random_drop"] for row in rows) if rows else None,
+            "mean_drop_over_random": mean(row["drop_over_random"] for row in rows) if rows else None,
         }
     return summary

@@ -1,0 +1,63 @@
+{
+  "split": "test",
+  "sample_posts": 30,
+  "seed": 42,
+  "mask_token": "[MASK]",
+  "shap_permutation_passes": 5,
+  "lime_samples": 256,
+  "tokens_to_mask": 5,
+  "random_masks": 10,
+  "methods": {
+    "shap": {
+      "human_posts": 20,
+      "mean_human_token_f1": 0.8986111111111111,
+      "masking_posts": 30,
+      "mean_probability_drop": 0.4933006962140401,
+      "mean_random_drop": 0.23930806666612625,
+      "mean_drop_over_random": 0.25399262954791385
+    },
+    "lime": {
+      "human_posts": 20,
+      "mean_human_token_f1": 0.7958333333333333,
+      "masking_posts": 30,
+      "mean_probability_drop": 0.4886432317396005,
+      "mean_random_drop": 0.23930806666612625,
+      "mean_drop_over_random": 0.24933516507347425
+    },
+    "attention": {
+      "human_posts": 20,
+      "mean_human_token_f1": 0.6991666666666667,
+      "masking_posts": 30,
+      "mean_probability_drop": 0.45128996794422466,
+      "mean_random_drop": 0.23930806666612625,
+      "mean_drop_over_random": 0.21198190127809843
+    }
+  },
+  "sample_groups": [
+    {
+      "group": "correct_hatespeech",
+      "quota": 10,
+      "sampled": 10
+    },
+    {
+      "group": "correct_offensive",
+      "quota": 10,
+      "sampled": 10
+    },
+    {
+      "group": "correct_normal",
+      "quota": 6,
+      "sampled": 6
+    },
+    {
+      "group": "hatespeech_as_offensive",
+      "quota": 2,
+      "sampled": 2
+    },
+    {
+      "group": "offensive_as_hatespeech",
+      "quota": 2,
+      "sampled": 2
+    }
+  ]
+}
