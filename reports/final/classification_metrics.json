@@ -1,0 +1,113 @@
+{
+  "split": "test",
+  "test_posts": 1924,
+  "label_order": [
+    "hatespeech",
+    "normal",
+    "offensive"
+  ],
+  "validation_macro_f1": {
+    "tfidf_unigrams": 0.6291589117275276,
+    "distilbert": 0.6826678684934803
+  },
+  "models": {
+    "tfidf_unigrams": {
+      "macro_f1": 0.6520965473768884,
+      "accuracy": 0.6715176715176715,
+      "per_class": {
+        "hatespeech": {
+          "precision": 0.7428087986463621,
+          "recall": 0.7390572390572391,
+          "f1-score": 0.7409282700421941,
+          "support": 594.0
+        },
+        "normal": {
+          "precision": 0.6710097719869706,
+          "recall": 0.7902813299232737,
+          "f1-score": 0.725778038755138,
+          "support": 782.0
+        },
+        "offensive": {
+          "precision": 0.5703883495145631,
+          "recall": 0.42883211678832117,
+          "f1-score": 0.4895833333333333,
+          "support": 548.0
+        }
+      },
+      "confusion_matrix": [
+        [
+          439,
+          84,
+          71
+        ],
+        [
+          58,
+          618,
+          106
+        ],
+        [
+          94,
+          219,
+          235
+        ]
+      ],
+      "hate_offensive_swaps": {
+        "hatespeech_as_offensive": 71,
+        "offensive_as_hatespeech": 94,
+        "total": 165
+      }
+    },
+    "distilbert": {
+      "macro_f1": 0.6826587198617075,
+      "accuracy": 0.6933471933471933,
+      "per_class": {
+        "hatespeech": {
+          "precision": 0.7592891760904685,
+          "recall": 0.7912457912457912,
+          "f1-score": 0.7749381698268755,
+          "support": 594.0
+        },
+        "normal": {
+          "precision": 0.7477360931435963,
+          "recall": 0.7391304347826086,
+          "f1-score": 0.7434083601286173,
+          "support": 782.0
+        },
+        "offensive": {
+          "precision": 0.5375939849624061,
+          "recall": 0.5218978102189781,
+          "f1-score": 0.5296296296296297,
+          "support": 548.0
+        }
+      },
+      "confusion_matrix": [
+        [
+          470,
+          36,
+          88
+        ],
+        [
+          46,
+          578,
+          158
+        ],
+        [
+          103,
+          159,
+          286
+        ]
+      ],
+      "hate_offensive_swaps": {
+        "hatespeech_as_offensive": 88,
+        "offensive_as_hatespeech": 103,
+        "total": 191
+      }
+    }
+  },
+  "paired_correctness": {
+    "both": 1121,
+    "baseline_only": 171,
+    "distilbert_only": 213,
+    "neither": 419
+  }
+}
