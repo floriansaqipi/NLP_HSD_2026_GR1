@@ -1,0 +1,84 @@
+{
+  "split": "test",
+  "test_posts": 1924,
+  "label_order": [
+    "hatespeech",
+    "normal",
+    "offensive"
+  ],
+  "models": {
+    "baseline": "tfidf_unigrams",
+    "transformer": "distilbert",
+    "best_epoch": 2
+  },
+  "sha256": {
+    "data/preprocessed/06_model_handoff.jsonl": "8eb3663276dcc93316e5f382946ecc52a5674448012de46d26b35f713f929349",
+    "data/raw/post_id_divisions.json": "c2fb0d89862e7897b11ea3e9380753f15a793482b4b70ad0532dfb1212212835",
+    "artifacts/modeling/baseline.joblib": "5cdfa82639a5797470f9919109f47c2a8b420b477b122e7b7260392102ab9fce",
+    "artifacts/modeling/distilbert/model.safetensors": "6c4d645755b07f3a859afe8e5aadb438d22172c0c30cfc1f8b107724672be479",
+    "artifacts/modeling/distilbert/run.json": "7cc4325f903409fca9267937192deacc0daae927731a99d0f5b1d9ba211270ea",
+    "artifacts/modeling/distilbert/config.json": "9fb1fc431551608825f8989cb67e06d4c57ee849e559788440856d405026a218",
+    "artifacts/modeling/distilbert/tokenizer.json": "79ea220416a57ca8acdf069d71875d5d2ddadef66021aeb6c120a7c546c04344",
+    "artifacts/modeling/distilbert/tokenizer_config.json": "21c3bea73b6711617c657664adcd4d0b02ce20d2db4b2ebdd722a6da8da28bcd",
+    "artifacts/modeling/distilbert/special_tokens_map.json": "3c3507f36dff57bce437223db3b3081d1e2b52ec3e56ee55438193ecb2c94dd6",
+    "artifacts/modeling/distilbert/vocab.txt": "07eced375cec144d27c900241f3e339478dec958f92fddbc551f295c992038a3",
+    "reports/modeling/metrics.json": "756640168bcb25806776e90c89a88aef0f07766651d41bc15a2aabec87807684",
+    "reports/modeling/validation_predictions.jsonl": "7ef8f3d03b5b3c4b8861151a80f047738a29b3aed51578c3c209ef1009f12622",
+    "reports/modeling/distilbert/metrics.json": "51ba8f7f30c65c13b5161e61de2f9713768a312e69a57261eff9335af65e0200",
+    "reports/modeling/distilbert/validation_predictions.jsonl": "c2fbfa72dc7668878f715945892bbabc056863be70bc1a96eaecc9042c1b9121"
+  },
+  "classification_metrics": [
+    "macro_f1",
+    "accuracy",
+    "per_class_precision_recall_f1_support",
+    "confusion_matrix",
+    "hate_offensive_swaps",
+    "paired_correctness"
+  ],
+  "explanations": {
+    "model": "distilbert",
+    "target": "predicted_class",
+    "seed": 42,
+    "max_subwords": 128,
+    "groups": [
+      {
+        "group": "correct_hatespeech",
+        "true_label": "hatespeech",
+        "predicted_label": "hatespeech",
+        "quota": 10
+      },
+      {
+        "group": "correct_offensive",
+        "true_label": "offensive",
+        "predicted_label": "offensive",
+        "quota": 10
+      },
+      {
+        "group": "correct_normal",
+        "true_label": "normal",
+        "predicted_label": "normal",
+        "quota": 6
+      },
+      {
+        "group": "hatespeech_as_offensive",
+        "true_label": "hatespeech",
+        "predicted_label": "offensive",
+        "quota": 2
+      },
+      {
+        "group": "offensive_as_hatespeech",
+        "true_label": "offensive",
+        "predicted_label": "hatespeech",
+        "quota": 2
+      }
+    ],
+    "sampling": "Sort by post ID, exclude truncated posts, cap each group at its quota.",
+    "human_agreement": "Top-k token F1 on correct hate speech and offensive predictions.",
+    "shap_permutation_passes": 5,
+    "lime_samples": 256,
+    "attention": "Mean last-layer CLS attention projected to original tokens.",
+    "top_positions_to_mask": 5,
+    "random_masks": 10,
+    "mask_token": "[MASK]"
+  }
+}
