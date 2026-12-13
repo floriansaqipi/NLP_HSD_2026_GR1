@@ -2,13 +2,13 @@
   <tr>
     <td><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/e/e1/University_of_Prishtina_logo.svg/250px-University_of_Prishtina_logo.svg.png" width="150" alt="Logo of the University of Prishtina" /></td>
     <td>
-      <p>Universiteti i Prishtinës “Hasan Prishtina”</p>
-      <p>Fakulteti i Inxhinierisë Elektrike dhe Kompjuterike</p>
-      <p>Inxhinieri Kompjuterike dhe Softuerike - Programi Master</p>
-      <p><strong>Profesori</strong> Prof. Asst. Dr. Mërgim H. HOTI</p>
-      <p><strong>Asistenti</strong> MSc Blend Berisha</p>
-      <p><strong>Lënda</strong> Procesimi i gjuhëve natyrale (NLP)</p>
-      <p><strong>Viti akademik</strong> 2026/27</p>
+      <p>University of Prishtina “Hasan Prishtina”</p>
+      <p>Faculty of Electrical and Computer Engineering</p>
+      <p>Master’s in Computer and Software Engineering</p>
+      <p><strong>Instructor</strong> Prof. Asst. Dr. Mërgim H. Hoti</p>
+      <p><strong>Teaching assistant</strong> MSc Blend Berisha</p>
+      <p><strong>Course</strong> Natural Language Processing (NLP)</p>
+      <p><strong>Academic year</strong> 2026/27</p>
     </td>
   </tr>
 </table>
