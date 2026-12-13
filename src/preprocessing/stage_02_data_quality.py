@@ -1,4 +1,4 @@
-"""Check the corpus structure and summarize its annotation quality."""
+"""Validate post data and match it to the official splits."""
 
 from collections import Counter
 
@@ -71,29 +71,25 @@ def validate_post(post: tuple) -> None:
 
 def validate_corpus(
     posts: pd.DataFrame, splits: dict[str, list[str]]
-) -> tuple[pd.DataFrame, str]:
+) -> pd.DataFrame:
     required_fields = {"post_id", "post_tokens", "annotators", "rationales"}
     if not required_fields <= set(posts.columns) or not posts.index.is_unique:
         raise ValueError("Expected all corpus fields and unique post IDs.")
     split_by_id = split_lookup(splits, posts.index)
 
-    majority_labels = []
     agreements = []
     rationale_statuses = []
-    invalid_mask_count = 0
     for post in posts.itertuples():
         validate_post(post)
-        label, agreement = vote_summary(post.annotators)
+        _, agreement = vote_summary(post.annotators)
         if (agreement >= 2) != (post.post_id in split_by_id):
             raise ValueError(f"Majority vote and split disagree for {post.post_id}.")
-        majority_labels.append(label if agreement >= 2 else "no majority")
         agreements.append(agreement)
 
-        invalid_masks = sum(
+        has_invalid_mask = any(
             not valid_rationale(mask, len(post.post_tokens)) for mask in post.rationales
         )
-        invalid_mask_count += invalid_masks
-        if invalid_masks:
+        if has_invalid_mask:
             rationale_statuses.append("invalid")
         elif not post.rationales:
             rationale_statuses.append("missing")
@@ -102,41 +98,9 @@ def validate_corpus(
         else:
             rationale_statuses.append("empty")
 
-    validated = posts.assign(
+    return posts.assign(
         official_split=posts["post_id"].map(split_by_id),
         platform=posts["post_id"].map(platform_from_id),
         vote_agreement=agreements,
         rationale_status=rationale_statuses,
     )
-    by_platform = pd.crosstab(
-        validated["platform"], pd.Series(majority_labels, index=posts.index, name="label")
-    )
-    coverage = validated["rationale_status"].value_counts().to_string()
-    agreement_counts = validated["vote_agreement"].value_counts().sort_index().to_string()
-    report = "\n".join(
-        [
-            "## Data quality",
-            "",
-            f"Validated {len(posts):,} posts and {len(split_by_id):,} official assignments.",
-            f"Rationale masks with invalid length or values total {invalid_mask_count:,}.",
-            "",
-            "Majority labels by platform",
-            "",
-            "```text",
-            by_platform.to_string(index_names=False),
-            "```",
-            "",
-            "Votes for the most common label per post",
-            "",
-            "```text",
-            agreement_counts,
-            "```",
-            "",
-            "Rationale coverage before cleaning",
-            "",
-            "```text",
-            coverage,
-            "```",
-        ]
-    )
-    return validated, report

@@ -2,7 +2,7 @@ import unittest
 
 import pandas as pd
 
-from src.preprocessing.stage_05_splits import clean_splits
+from src.preprocessing.stage_05_deduplication import deduplicate_posts
 
 
 def row(post_id, text, split, label="normal"):
@@ -27,7 +27,7 @@ class SplitTests(unittest.TestCase):
             ]
         )
 
-        kept, exclusions, _ = clean_splits(posts)
+        kept, exclusions = deduplicate_posts(posts)
 
         self.assertEqual(kept["post_id"].tolist(), ["test1", "test2", "val2"])
         self.assertEqual(kept["split"].tolist(), ["test", "test", "val"])
@@ -46,7 +46,7 @@ class SplitTests(unittest.TestCase):
             ]
         )
 
-        kept, exclusions, _ = clean_splits(posts)
+        kept, exclusions = deduplicate_posts(posts)
 
         self.assertEqual(kept["post_id"].tolist(), ["second_id_first"])
         self.assertEqual(
